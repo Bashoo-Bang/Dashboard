@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>바슈의 D-day Dash</title>
+    <!-- Pretendard 변동형 폰트 적용 -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <style>
+        :root {
+            /* 말차 & 민트 테마 색상 시스템[cite: 4] */
+            --matcha-deep: #6B8E5A;
+            --matcha-soft: #A8C4A2;
+            --mint-light: #D4F1E4;
+            --cream-white: #FAFBF7;
+            /* 조건 4: 모든 카드의 투명도를 0.1 낮춤[cite: 4] */
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.7);
+            --text-main: #2D3436;
+            --text-sub: #636E72;
+            --urgent: #E17055;
+
+            /* 중요도 색상[cite: 4] */
+            --prio-high: #ff7675;
+            --prio-mid: #fdcb6e;
+            --prio-low: #81ecec;
+
+            /* 그리드 & 여백[cite: 4] */
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "Pretendard Variable", sans-serif; }
+        body {
+            background: linear-gradient(135deg, var(--cream-white), var(--mint-light), #F0F7F0);
+            min-height: 100vh;
+            color: var(--text-main);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* 배경 컬러 오브 애니메이션[cite: 4] */
+        .orb-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; overflow: hidden; pointer-events: none;
+        }
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(80px);
+            opacity: 0.4; animation: float 30s infinite linear;
+        }
+        .orb-1 { width: 400px; height: 400px; background: var(--matcha-soft); top: -10%; left: -10%; }
+        .orb-2 { width: 350px; height: 350px; background: var(--mint-light); bottom: -10%; right: -5%; animation-delay: -10s; }
+        .orb-3 { width: 300px; height: 300px; background: #E0EADF; top: 40%; left: 30%; animation-delay: -20s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(100px, 50px) rotate(120deg); }
+            66% { transform: translate(-50px, 100px) rotate(240deg); }
+            100% { transform: translate(0, 0) rotate(360deg); }
+        }
+
+        /* 스크롤 진행바[cite: 4] */
+        #progress-bar {
+            position: fixed; top: 0; left: 0; height: 4px;
+            background: linear-gradient(to right, var(--matcha-soft), var(--matcha-deep));
+            z-index: 1001; width: 0%;
+        }
+
+        /* 헤더 & 히어로[cite: 4] */
+        header {
+            padding: 2rem 5%; display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 1000;
+            backdrop-filter: blur(10px); background: rgba(250, 251, 247, 0.4);
+            margin-bottom: 1.5rem; 
+        }
+        .hero-title h1 { font-size: 1.5rem; font-weight: 800; color: var(--matcha-deep); }
+        .hero-title p { font-size: 0.9rem; color: var(--text-sub); }
+        #typing-text::after { content: '|'; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .header-info-chip {
+            background: var(--glass-bg); backdrop-filter: blur(20px); border: 1px solid var(--glass-border);
+            padding: 8px 18px; border-radius: 50px; display: flex; align-items: center; gap: 15px;
+            font-weight: 700; font-size: 0.85rem; box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 4px 15px rgba(0,0,0,0.02);
+        }
+
+        /* 메인 레이아웃: 상단 정렬 (align-items: start) 추가 */
+        main {
+            display: grid; 
+            grid-template-columns: 3.5fr 1fr;
+            gap: 2rem; padding: 0 5% 5% 5%; max-width: 1400px; margin: 0 auto;
+            align-items: start; /* 위쪽 정렬 */
+        }
+
+        /* 공통 글래스 카드 스타일[cite: 4] */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 8px 32px rgba(0,0,0,0.03);
+        }
+
+        /* 오늘의 3가지[cite: 4] */
+        .today-container { margin-bottom: 2rem; }
+        .section-label { font-weight: 750; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+        .today-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+        
+        .slot {
+            padding: 1.5rem; display: flex; flex-direction: column; gap: 10px;
+            position: relative; transition: var(--transition); border: 2px solid transparent;
+            min-height: 320px; 
+        }
+        .slot:hover { transform: translateY(-4px); }
+        .slot.completed { background: rgba(107, 142, 90, 0.15); border-color: var(--matcha-deep); }
+        .slot-tag { font-size: 0.75rem; font-weight: 800; color: var(--matcha-deep); opacity: 0.8; margin-bottom: 5px; }
+        
+        .edit-textarea {
+            width: 100%; background: transparent; border: none; resize: none; color: var(--text-main); font-family: inherit; outline: none;
+        }
+        .task-title-input { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; line-height: 1.4; }
+        .task-memo-input { font-size: 0.85rem; color: var(--text-sub); flex-grow: 1; line-height: 1.6; }
+        .slot.completed .edit-textarea { text-decoration: line-through; opacity: 0.6; }
+
+        .slot-time { font-size: 0.7rem; color: var(--text-sub); }
+
+        /* 디데이 그리드 및 카드 스타일 수정 */
+        .dday-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem; }
+        .dday-card { position: relative; overflow: hidden; cursor: pointer; border-left: 6px solid transparent; }
+        .dday-card.prio-High { border-left-color: var(--prio-high); }
+        .dday-card.prio-Mid { border-left-color: var(--prio-mid); }
+        .dday-card.prio-Low { border-left-color: var(--prio-low); }
+
+        .dday-number { font-size: 2.5rem; font-weight: 900; color: var(--matcha-deep); font-variant-numeric: tabular-nums; }
+        .dday-label { font-size: 1.15rem; font-weight: 800; margin-bottom: 10px; }
+        .progress-container {
+            width: 100%; height: 12px; background: rgba(0,0,0,0.05); border-radius: 10px; margin: 15px 0; overflow: hidden;
+        }
+        .progress-bar { height: 100%; background: var(--matcha-soft); border-radius: 10px; transition: width 1s ease-out; }
+        
+        /* 엑스표시 삭제 버튼 */
+        .btn-delete-x {
+            position: absolute; top: 10px; right: 10px;
+            background: none; border: none; font-size: 1.2rem;
+            color: var(--text-sub); cursor: pointer; opacity: 0.5; transition: 0.2s;
+        }
+        .btn-delete-x:hover { opacity: 1; color: var(--urgent); }
+
+        .urgent-pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(225, 112, 85, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(225, 112, 85, 0); } 100% { box-shadow: 0 0 0 0 rgba(225, 112, 85, 0); } }
+
+        /* 오늘의 일정[cite: 4] */
+        .sidebar-right { display: flex; flex-direction: column; gap: 1.5rem; width: 100%; }
+        .schedule-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .schedule-item { 
+            background: rgba(255,255,255,0.4); padding: 12px; border-radius: 12px;
+            display: flex; align-items: center; gap: 10px; cursor: grab; transition: var(--transition); border: 1px solid rgba(255,255,255,0.5);
+        }
+        .schedule-item:active { cursor: grabbing; }
+        .schedule-item.dragging { opacity: 0.4; border-color: var(--matcha-deep); }
+        .schedule-item.done { opacity: 0.5; }
+        .schedule-item.done .schedule-text { text-decoration: line-through; }
+        .schedule-text { background: transparent; border: none; font-size: 0.9rem; flex-grow: 1; outline: none; font-weight: 600; color: var(--text-main); }
+        .schedule-check { width: 18px; height: 18px; cursor: pointer; accent-color: var(--matcha-deep); }
+
+        /* 메모장[cite: 4] */
+        .memo-area { min-height: 300px; width: 100%; border: none; background: transparent; resize: none; font-size: 0.95rem; line-height: 1.8; color: var(--text-main); }
+        .memo-area:focus { outline: none; }
+
+        /* 모달 스타일[cite: 4] */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.2); backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center; z-index: 2000;
+        }
+        .modal-content { width: 90%; max-width: 400px; }
+        .btn-sync { padding: 8px 12px; font-size: 0.75rem; border-radius: 12px; border: 1px solid var(--matcha-soft); background: white; font-weight: 700; cursor: pointer; transition: var(--transition); }
+        .btn-sync:hover { background: var(--matcha-soft); color: white; }
+
+        /* 반응형[cite: 4] */
+        @media (max-width: 1024px) {
+            main { grid-template-columns: 1fr; }
+            .sidebar-right { order: 2; width: 100%; }
+            .main-content { order: 1; }
+            .today-slots { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="progress-bar"></div>
+    <div class="orb-container"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+
+    <header>
+        <div class="hero-title">
+            <h1>🍀BASHOO's Daily Briefing</h1>
+            <p id="typing-text"></p>
+        </div>
+        <div class="header-info-chip">
+            <span id="header-date"></span>
+            <span>☀️ 서울 22°C</span>
+            <span id="live-clock" style="color: var(--matcha-deep); font-size: 1rem;"></span>
+        </div>
+    </header>
+
+    <main>
+        <div class="main-content">
+            <section class="today-container">
+                <div class="section-label">📌 오늘 딱 3가지만 완료해요</div>
+                <div class="today-slots" id="today-grid">
+                    <script>
+                        const tags = ["① CLEAR : 오늘 안 끝내면 마음에 걸리는 일", "② CORE : 90분 안에 완전히 끝낼 수 있는 일", "③ FINISH : 끝내면 스스로 만족스러운 일"];
+                        for(let i=0; i<3; i++) {
+                            document.write(`
+                                <div class="glass-card slot" id="slot-${i}">
+                                    <span class="slot-tag">${tags[i]}</span>
+                                    <textarea class="edit-textarea task-title-input" id="title-${i}" placeholder="제목을 입력하세요" oninput="updateTaskTitle(${i}, this.value)"></textarea>
+                                    <textarea class="edit-textarea task-memo-input" id="memo-${i}" placeholder="간단한 설명을 메모하세요" oninput="updateTaskMemo(${i}, this.value)"></textarea>
+                                    <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center;">
+                                        <span class="slot-time">⏱ 권장 5-20분</span>
+                                        <button class="btn-sync" onclick="toggleTask(${i})">완료 체크</button>
+                                    </div>
+                                </div>
+                            `);
+                        }
+                    </script>
+                </div>
+                <div id="bonus-area" style="margin-top: 15px; font-size: 0.8rem; color: var(--text-sub); display: none; text-align: center;">
+                    💡 3가지를 모두 끝냈습니다! 오늘 하루 일과 끝내기 성공!
+                </div>
+            </section>
+
+            <section>
+                <div class="section-label" style="justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 8px;">⏳ 데드라인 트래커</div>
+                    <button class="btn-sync" onclick="openAddModal()">+ 디데이 추가</button>
+                </div>
+                <div class="dday-grid" id="dday-list"></div>
+            </section>
+        </div>
+
+        <aside class="sidebar-right">
+            <section class="glass-card">
+                <div class="section-label">📅 오늘의 일정</div>
+                <div class="schedule-list" id="schedule-list"></div>
+                <button class="btn-sync" style="width: 100%; margin-top: 15px;" onclick="addSchedule()">+ 일정 추가</button>
+            </section>
+            <section class="glass-card">
+                <div class="section-label">📝 오늘 하루 메모</div>
+                <textarea class="memo-area" id="daily-memo" placeholder="완벽보다 완성을 목표로"></textarea>
+            </section>
+        </aside>
+    </main>
+
+    <!-- 모달: 디데이 추가/수정[cite: 4] -->
+    <div id="dday-modal" class="modal">
+        <div class="glass-card modal-content">
+            <h2 id="modal-title" style="margin-bottom: 20px; font-size: 1.2rem;">새로운 데드라인 추가</h2>
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <input type="hidden" id="edit-dday-id">
+                <input type="text" id="new-dday-title" placeholder="목표 제목" style="padding: 10px; border-radius: 8px; border: 1px solid #ddd;">
+                <input type="date" id="new-dday-date" style="padding: 10px; border-radius: 8px; border: 1px solid #ddd;">
+                <select id="new-dday-priority" style="padding: 10px; border-radius: 8px; border: 1px solid #ddd;">
+                    <option value="High">중요도: High</option>
+                    <option value="Mid" selected>중요도: Mid</option>
+                    <option value="Low">중요도: Low</option>
+                </select>
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button class="btn-sync" style="flex: 1;" onclick="saveDday()">저장</button>
+                    <button class="btn-sync" style="flex: 1; border-color: #ccc;" onclick="closeModal('dday-modal')">취소</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 쪼개기 팝업[cite: 4] -->
+    <div id="subtask-modal" class="modal">
+        <div class="glass-card modal-content">
+            <h2 id="subtask-title-disp" style="margin-bottom: 15px; font-size: 1.1rem; font-weight: 800;">하위 할 일</h2>
+            <div id="subtask-list-container" style="display:flex; flex-direction:column; gap:10px; margin-bottom: 15px; max-height: 250px; overflow-y:auto;"></div>
+            <button class="btn-sync" style="width:100%; margin-bottom: 10px;" onclick="addSubtask()">+ 할 일 쪼개기 추가</button>
+            <button class="btn-sync" style="width: 100%; border-color: #ccc;" onclick="closeModal('subtask-modal')">닫기</button>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            todayTasks: [{ title: "오늘 안 끝내면 마음에 걸리는 일", memo: "", completed: false }, { title: "오늘의 가장 핵심적인 큰 일", memo: "", completed: false }, { title: "끝내면 스스로 만족스러운 일", memo: "", completed: false }],
+            schedules: [{ text: "전공 캡스톤 디자인 회의", done: false }, { text: "밴드 합주 연습", done: false }],
+            ddays: [{ id: 1, title: "졸업작품 최종 발표", date: "2026-05-24", priority: "High", subtasks: [] }],
+            memo: "", lastUpdate: new Date().toLocaleDateString()
+        };
+
+        window.onload = () => {
+            const saved = localStorage.getItem('bshoo-dash-v4');
+            if (saved) { state = JSON.parse(saved); checkMidnightReset(); }
+            renderAll(); startTypingEffect("오늘 딱 3가지면 충분합니다."); updateClock(); setInterval(updateClock, 1000);
+        };
+
+        function saveState() { localStorage.setItem('bshoo-dash-v4', JSON.stringify(state)); }
+
+        function renderAll() {
+            state.todayTasks.forEach((task, i) => {
+                const slot = document.getElementById(`slot-${i}`);
+                document.getElementById(`title-${i}`).value = task.title;
+                document.getElementById(`memo-${i}`).value = task.memo;
+                slot.className = task.completed ? 'glass-card slot completed' : 'glass-card slot';
+            });
+            const ddayList = document.getElementById('dday-list');
+            ddayList.innerHTML = '';
+            state.ddays.sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(dday => {
+                ddayList.appendChild(createDdayCard(dday));
+            });
+            document.getElementById('daily-memo').value = state.memo;
+            document.getElementById('bonus-area').style.display = state.todayTasks.every(t => t.completed) ? 'block' : 'none';
+            renderSchedules();
+        }
+
+        function createDdayCard(dday) {
+            const now = new Date(); const target = new Date(dday.date);
+            const diff = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+            const isUrgent = diff <= 7 && diff >= 0;
+            const card = document.createElement('div');
+            card.className = `glass-card dday-card prio-${dday.priority} ${isUrgent ? 'urgent-pulse' : ''}`;
+            card.onclick = (e) => { if(e.target.tagName !== 'BUTTON') openEditModal(dday.id); };
+            card.innerHTML = `
+                <button class="btn-delete-x" onclick="deleteDday(${dday.id}); event.stopPropagation();">✕</button>
+                <div class="dday-label">${dday.title}</div>
+                <div class="dday-number">D-${diff < 0 ? 'Day' : diff}</div>
+                <div class="progress-container"><div class="progress-bar" style="width: ${Math.max(0, 100 - diff * 2)}%"></div></div>
+                <div style="display:flex; justify-content: space-between; align-items:center;">
+                    <span style="font-size: 0.7rem; color: var(--text-sub);">${dday.date}</span>
+                    <button class="btn-sync" style="padding: 4px 10px;" onclick="openSubtaskModal(${dday.id}); event.stopPropagation();">✂ 쪼개기</button>
+                </div>
+            `;
+            return card;
+        }
+
+        /* 디데이 CRUD 로직 추가 */
+        function openAddModal() {
+            document.getElementById('modal-title').innerText = "새로운 데드라인 추가";
+            document.getElementById('edit-dday-id').value = "";
+            document.getElementById('new-dday-title').value = "";
+            document.getElementById('new-dday-date').value = "";
+            document.getElementById('new-dday-priority').value = "Mid";
+            openModal('dday-modal');
+        }
+        function openEditModal(id) {
+            const dday = state.ddays.find(d => d.id === id);
+            document.getElementById('modal-title').innerText = "데드라인 수정";
+            document.getElementById('edit-dday-id').value = dday.id;
+            document.getElementById('new-dday-title').value = dday.title;
+            document.getElementById('new-dday-date').value = dday.date;
+            document.getElementById('new-dday-priority').value = dday.priority;
+            openModal('dday-modal');
+        }
+        function saveDday() {
+            const id = document.getElementById('edit-dday-id').value;
+            const title = document.getElementById('new-dday-title').value;
+            const date = document.getElementById('new-dday-date').value;
+            const priority = document.getElementById('new-dday-priority').value;
+            if (title && date) {
+                if (id) {
+                    const idx = state.ddays.findIndex(d => d.id == id);
+                    state.ddays[idx] = { ...state.ddays[idx], title, date, priority };
+                } else {
+                    state.ddays.push({ id: Date.now(), title, date, priority, subtasks: [] });
+                }
+                saveState(); renderAll(); closeModal('dday-modal');
+            }
+        }
+        function deleteDday(id) { if(confirm("정말 삭제하시겠습니까?")) { state.ddays = state.ddays.filter(d => d.id !== id); saveState(); renderAll(); } }
+
+        /* 기존 함수 유지[cite: 4] */
+        function updateTaskTitle(i, v) { state.todayTasks[i].title = v; saveState(); }
+        function updateTaskMemo(i, v) { state.todayTasks[i].memo = v; saveState(); }
+        function toggleTask(i) { state.todayTasks[i].completed = !state.todayTasks[i].completed; saveState(); renderAll(); }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function updateClock() { const now = new Date(); document.getElementById('live-clock').innerText = now.toLocaleTimeString('ko-KR', { hour12: false }); document.getElementById('header-date').innerText = now.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', weekday: 'short' }); }
+        function startTypingEffect(t) { let i = 0; function type() { if (i < t.length) { document.getElementById('typing-text').innerHTML += t.charAt(i); i++; setTimeout(type, 100); } } type(); }
+
+        /* 스케줄 드래그 앤 드롭 및 쪼개기 모달 로직 생략(기존 코드와 동일) */
+        let currentDdayId = null;
+        function openSubtaskModal(id) { currentDdayId = id; const dday = state.ddays.find(d => d.id === id); document.getElementById('subtask-title-disp').innerText = `[${dday.title}] 하위 할 일`; renderSubtasks(); openModal('subtask-modal'); }
+        function renderSubtasks() { const dday = state.ddays.find(d => d.id === currentDdayId); const list = document.getElementById('subtask-list-container'); list.innerHTML = ''; (dday.subtasks || []).forEach((st, i) => { list.innerHTML += `<div style="display:flex; gap:8px; align-items:center;"><input type="text" value="${st.text}" oninput="updateSubtask(${i}, this.value)" style="flex:1; padding:8px; border-radius:8px; border:1px solid #ddd; outline:none;" placeholder="작업 내용 입력"><button class="btn-sync" style="border-color:#E17055; color:#E17055;" onclick="deleteSubtask(${i})">✕</button></div>`; }); }
+        function addSubtask() { const dday = state.ddays.find(d => d.id === currentDdayId); if(!dday.subtasks) dday.subtasks = []; dday.subtasks.push({text: ""}); renderSubtasks(); saveState(); }
+        function updateSubtask(i, v) { state.ddays.find(d => d.id === currentDdayId).subtasks[i].text = v; saveState(); }
+        function deleteSubtask(i) { state.ddays.find(d => d.id === currentDdayId).subtasks.splice(i, 1); renderSubtasks(); saveState(); }
+
+        function renderSchedules() { const list = document.getElementById('schedule-list'); list.innerHTML = ''; state.schedules.forEach((sch, i) => { const item = document.createElement('div'); item.className = `schedule-item ${sch.done ? 'done' : ''}`; item.setAttribute('draggable', 'true'); item.innerHTML = `<input type="checkbox" class="schedule-check" ${sch.done ? 'checked' : ''} onchange="toggleSchedule(${i})"><input class="schedule-text" type="text" value="${sch.text}" oninput="updateSchedule(${i}, this.value)" placeholder="일정을 입력하세요"><span style="cursor:pointer; color:#E17055; font-size:0.8rem;" onclick="deleteSchedule(${i})">✕</span>`; list.appendChild(item); }); initDragAndDrop(); }
+        function addSchedule() { state.schedules.push({text: "", done: false}); saveState(); renderSchedules(); }
+        function updateSchedule(i, v) { state.schedules[i].text = v; saveState(); }
+        function toggleSchedule(i) { state.schedules[i].done = !state.schedules[i].done; saveState(); renderSchedules(); }
+        function deleteSchedule(i) { state.schedules.splice(i, 1); saveState(); renderSchedules(); }
+        function initDragAndDrop() { const list = document.getElementById('schedule-list'); list.addEventListener('dragstart', (e) => { if(e.target.classList.contains('schedule-item')) e.target.classList.add('dragging'); }); list.addEventListener('dragend', (e) => { if(e.target.classList.contains('schedule-item')) { e.target.classList.remove('dragging'); const newSchedules = []; list.querySelectorAll('.schedule-item').forEach(item => { newSchedules.push({ done: item.querySelector('input[type="checkbox"]').checked, text: item.querySelector('.schedule-text').value }); }); state.schedules = newSchedules; saveState(); renderSchedules(); } }); list.addEventListener('dragover', (e) => { e.preventDefault(); const dragging = document.querySelector('.dragging'); if (dragging) { const afterElement = getDragAfterElement(list, e.clientY); if (afterElement == null) list.appendChild(dragging); else list.insertBefore(dragging, afterElement); } }); }
+        function getDragAfterElement(container, y) { const draggableElements = [...container.querySelectorAll('.schedule-item:not(.dragging)')]; return draggableElements.reduce((closest, child) => { const box = child.getBoundingClientRect(); const offset = y - box.top - box.height / 2; if (offset < 0 && offset > closest.offset) return { offset: offset, element: child }; else return closest; }, { offset: Number.NEGATIVE_INFINITY }).element; }
+        function checkMidnightReset() { const today = new Date().toLocaleDateString(); if (state.lastUpdate !== today) { state.todayTasks.forEach(t => t.completed = false); state.lastUpdate = today; state.memo = ""; saveState(); alert("어제는 조정이 필요했던 하루였어요. 오늘 다시 3가지만 집중해볼까요?"); } }
+        window.onscroll = () => { const winScroll = document.body.scrollTop || document.documentElement.scrollTop; const height = document.documentElement.scrollHeight - document.documentElement.clientHeight; document.getElementById("progress-bar").style.width = ((winScroll / height) * 100) + "%"; };
+        document.getElementById('daily-memo').oninput = (e) => { state.memo = e.target.value; saveState(); };
+    </script>
+</body>
+</html>
